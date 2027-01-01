@@ -1,11 +1,9 @@
 # framestamp
 
-A test pattern with gamelike movement, rendered with explicit frame counts on each frame, allowing streaming
-applications to verify picture accuracy in motion.
+A test pattern with gamelike movement, for checking that a streamed picture is correct.
 
-Every frame is a function of its number, which is stamped in the top left. A client that decodes frame 4127 can draw
-frame 4127 itself and compare it with the decoded frame. That catches the corruption a decoder doesn't report, such
-as a picture built on a reference frame the client threw away.
+Each frame has its number stamped in the top left, and looks the same every time it's drawn. A client that decodes
+frame 4127 can draw frame 4127 itself and compare the two, which catches corruption the decoder doesn't report.
 [gamestream-test-client](https://github.com/porkloin/gamestream-test-client) does this with `--check-picture`, and
 [moonshine-test-headless](https://github.com/porkloin/moonshine-test-headless) streams it as a workload.
 
@@ -24,7 +22,11 @@ as a picture built on a reference frame the client threw away.
 | `region` | One sprite crossing a still background |
 | `static` | Only the stamp |
 
-A HUD bar along the bottom never moves. [PATTERN.md](PATTERN.md) specifies every pixel.
+A HUD bar along the bottom never moves. [PATTERN.md](PATTERN.md) has the exact definition.
+
+`--log PATH` writes a line of JSON with the mode and size when it starts, and again whenever the size changes:
+
+    {"event":"size","mode":"full","width":1920,"height":1080,"frame":0,"unix_us":1793728374923981}
 
 ## Prereqs
 
@@ -57,4 +59,4 @@ The shaders' SPIR-V is committed. After changing a shader, run `shaders/build.sh
 
 ## License
 
-GPL-3.0-or-later.
+GPL-3.0-or-later

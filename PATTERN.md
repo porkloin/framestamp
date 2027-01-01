@@ -1,11 +1,17 @@
 # The pattern
 
-Every pixel of every frame is a function of `(x, y, width, height, frame, mode)`, in unsigned 32-bit integer
-arithmetic that wraps, with no floating point and no texture sampling. Every GPU draws the same bytes, and a client
-can draw any frame on the CPU to check what it decoded. `shaders/pattern.frag` is the reference;
-[gamestream-test-client](https://github.com/porkloin/gamestream-test-client)'s `client/src/pattern.c` is the same
-function in C. A change to one is a change to both, plus new test vectors, and a new minor version (a client that
-checks against the old pattern calls every frame corrupt).
+Every pixel depends only on `(x, y, width, height, frame, mode)`. The shader uses wrapping unsigned 32-bit integers,
+with no floats or texture sampling, so every GPU draws the same bytes and a client can draw the same frame on the CPU.
+
+`shaders/pattern.frag` is the reference.
+[gamestream-test-client](https://github.com/porkloin/gamestream-test-client) has the same function in C, in
+`client/src/pattern.c`.
+
+To change the pattern:
+
+1. Change both of those.
+2. Update the test vectors below and in gamestream-test-client's `tests/test_pattern.c`.
+3. Release a new minor version. Clients with the old pattern will report every frame as corrupt.
 
 `x` and `y` are the pixel (0, 0 at the top left), `frame` counts the frames framestamp has presented (from 0), and
 `mode` is 0 (static), 1 (region) or 2 (full). The output is 8-bit RGB, presented through an 8-bit UNORM swapchain, so
@@ -70,7 +76,7 @@ noise(u, v, l, seed, ch): value noise, a lattice every l virtual pixels, coordin
      the low three of the hash, R first. Later sprites cover earlier ones.
 4. **Particles**: full mode, `300 ≤ t < 420`, in `5 w16 / 8 ≤ X < 7 w16 / 8` and `h16 / 8 ≤ Y < 3 h16 / 8`.
    Colour bytes of `hash3(X >> 5, Y >> 5, frame ^ sb)`, new every frame. Noise like this doesn't survive encoding,
-   by design, so the client leaves it out of its check.
+   so clients should skip it when checking.
 5. **HUD**, still: `Y ≥ h16 − 384` is grey 40; within it, `128 ≤ X < w16 / 4` and `h16 − 256 ≤ Y < h16 − 128` is
    (200, 40, 40).
 6. **The stamp**: cells of 4 virtual pixels, `xc = x / s / 4`, `yc = y / s / 4`, for `yc < 2` and `xc < 36`.
@@ -79,12 +85,12 @@ noise(u, v, l, seed, ch): value noise, a lattice every l virtual pixels, coordin
    - Cells 34–35 are `mode`.
    - Row 0 is white (255) for a 1 and black (0) for a 0; row 1 is the inverse.
 
-   A reader compares each cell's two rows: whichever is brighter says the bit, with no threshold to tune.
+   To read a bit, compare the cell's two rows. The brighter one gives the value.
 
 ## Test vectors
 
-64-bit FNV-1a over the RGB bytes, rows top to bottom, at 1920×1080: what `framestamp --dump-frame N --mode M --size
-1920x1080` prints, drawn on the GPU.
+64-bit FNV-1a over the RGB bytes, rows top to bottom, at 1920×1080. `framestamp --dump-frame N --mode M --size 1920x1080`
+prints them.
 
 | frame | static | region | full |
 |---:|---|---|---|
